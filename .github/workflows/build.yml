@@ -1,16 +1,38 @@
 name: Build APK
-on: [push, workflow_dispatch]
+
+on:
+push:
+workflow_dispatch:
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 8.7 }
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: PrimeLauncher
-          path: app/build/outputs/apk/debug/*.apk
+build:
+runs-on: ubuntu-latest
+steps:
+- name: Checkout
+uses: actions/checkout@v4
+
+  - name: Set up JDK 17
+    uses: actions/setup-java@v5          # было v4 (deprecated)
+    with:
+      distribution: temurin
+      java-version: 17
+
+  - name: Setup Android SDK          # часто нужно для Android-проектов
+    uses: android-actions/setup-android@v3
+
+  - name: Setup Gradle
+    uses: gradle/actions/setup-gradle@v4  # можно обновить до v5/v6
+    with:
+      gradle-version: 8.7               # или убери, если используешь wrapper
+
+  - name: Make gradlew executable
+    run: chmod +x gradlew
+
+  - name: Build Debug APK
+    run: ./gradlew assembleDebug --stacktrace   # лучше ./gradlew, а не просто gradle
+
+  - name: Upload APK
+    uses: actions/upload-artifact@v4
+    with:
+      name: PrimeLauncher
+      path: app/build/outputs/apk/debug/*.apk
